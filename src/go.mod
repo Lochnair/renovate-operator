@@ -9,7 +9,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/credentials v1.19.36
 	github.com/aws/aws-sdk-go-v2/service/s3 v1.107.2
 	github.com/coreos/go-oidc/v3 v3.20.0
-	github.com/netresearch/go-cron v0.15.1
+	github.com/netresearch/go-cron v0.16.0
 	github.com/valkey-io/valkey-go v1.0.77
 	go.opentelemetry.io/contrib/bridges/otellogr v0.20.0
 	go.opentelemetry.io/contrib/instrumentation/github.com/gorilla/mux/otelmux v0.70.0
