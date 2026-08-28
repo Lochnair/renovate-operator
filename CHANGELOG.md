@@ -1,5 +1,23 @@
 # Changelog
 
+## [6.1.0](https://github.com/mogenius/renovate-operator/compare/6.0.1...6.1.0) (2026-08-28)
+
+
+### Features
+
+* extract project status into a separate crd per project ([fb2bccf](https://github.com/mogenius/renovate-operator/commit/fb2bccf1f3aa8256bab680a9f19a6e05b9ae1740)), closes [#616](https://github.com/mogenius/renovate-operator/issues/616)
+
+
+### Bug Fixes
+
+* **chart:** adding permissions for renovateprojects ([bc08342](https://github.com/mogenius/renovate-operator/commit/bc08342b184b88801814dfecf365930aaf0f0152))
+* **deps:** update go to 1.27.0 ([8aeb903](https://github.com/mogenius/renovate-operator/commit/8aeb903a72749ff2683462c54252494eebbdfa82))
+* **deps:** update kubernetes monorepo to v0.36.4 ([7763702](https://github.com/mogenius/renovate-operator/commit/7763702bc5f788cf0d031c2ee82ad972772840b8))
+* golang 1.27 improvements ([019749b](https://github.com/mogenius/renovate-operator/commit/019749bbd587dd0caf0fea4a03f18cd8b4d8897e))
+* make crd project field immutable ([0b98c6a](https://github.com/mogenius/renovate-operator/commit/0b98c6a6da80b9098b21448ced8947671b8e1aed))
+* **otel:** minor tracing improvements ([2536349](https://github.com/mogenius/renovate-operator/commit/25363493a20d35297ac1e1060734a5ae5eedb92e))
+* **ui:** errors if the ui reloads while the tooltip is visible ([dd6a318](https://github.com/mogenius/renovate-operator/commit/dd6a31850a511f0bb35538da44e9f0c7e0a6b41b))
+
 ## [6.0.1](https://github.com/mogenius/renovate-operator/compare/6.0.0...6.0.1) (2026-08-20)
 
 
