@@ -81,3 +81,9 @@ Day-2 concerns: observability, storage, and cost allocation.
 | Guide                                        |                                          |
 | -------------------------------------------- | ---------------------------------------- |
 | [v5 → v6](./migration/migration-v5-to-v6.md) | Policy engine and access control changes |
+
+## Standalone runtime
+
+| Guide                                |                                         |
+| ------------------------------------ | --------------------------------------- |
+| [Standalone](./standalone/README.md) | Non-Kubernetes single-container runtime |

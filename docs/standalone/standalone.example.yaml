@@ -1,0 +1,49 @@
+# Standalone Renovate Operator configuration.
+# Copy to ./standalone.yaml (referenced by compose.standalone.yaml) and edit.
+# Credentials are never written here — only fromEnv / fromFile references.
+
+dataDir: /data
+namespace: standalone
+
+# Process/server settings (ports, base path, webhook base URL, whether the
+# webhook receiver is enabled) are NOT configured here — they are process
+# environment variables: SERVER_PORT, WEBHOOK_SERVER_ENABLED, BASE_PATH,
+# WEBHOOK_BASE_URL. See compose.standalone.yaml and docs/standalone/README.md.
+# A `server:` or `webhookServer:` block here is rejected.
+
+jobs:
+  - name: gitea
+    schedule: "H * * * *"
+    parallelism: 2
+    provider:
+      name: gitea
+      endpoint: https://git.example.org
+    token:
+      fromEnv: GITEA_TOKEN
+    discoveryFilters:
+      - "myorg/*"
+    skipForks: true
+    renovateConfig:
+      inline: |
+        {
+          "extends": ["config:recommended"],
+          "rebaseWhen": "behind-base-branch"
+        }
+    env:
+      RENOVATE_GIT_AUTHOR: "Renovate <renovate@example.org>"
+      # github.com token for release notes / version lookups. The value is an
+      # ${ENV} reference expanded at load time — never a literal secret.
+      # (It is also picked up automatically if RENOVATE_GITHUB_COM_TOKEN is set
+      # in the operator's own environment.)
+      RENOVATE_GITHUB_COM_TOKEN: "${GITHUB_COM_TOKEN}"
+    webhook:
+      enabled: true
+      secret:
+        fromEnv: WEBHOOK_SECRET
+      sync:
+        enabled: false
+      triggerOnBaseBranchPush: true
+      ignorePushSenders: []
+    access:
+      adminUsers:
+        - "me@example.org"

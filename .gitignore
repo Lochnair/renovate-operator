@@ -40,6 +40,8 @@ dist/
 # Helm chart dependency archives (fetched via `helm dependency build`)
 charts/renovate-operator/charts/*.tgz
 
+# Standalone runtime local build output
+/src/standalone
 
 # UI browser tests (see tests/ui/README.md)
 tests/ui/node_modules/
