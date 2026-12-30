@@ -1,0 +1,67 @@
+# Standalone (non-Kubernetes) Renovate Operator runtime.
+#
+# The runtime base is the official Renovate image so the renovate CLI, node, git
+# and containerbase's toolchain installer are present and maintained upstream.
+# The existing Dockerfile (Kubernetes operator) is untouched.
+
+# Pin the Renovate release. Declared before the first FROM so it is in scope for
+# the final `FROM ghcr.io/renovatebot/renovate:${RENOVATE_VERSION}`. Keep this
+# in step with the homelab deployment.
+ARG RENOVATE_VERSION=44.48.1
+
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine AS builder
+WORKDIR /workspace
+
+ARG TARGETOS
+ARG TARGETARCH
+ARG TARGETVARIANT
+ENV CGO_ENABLED=0
+ARG VERSION=dev
+
+COPY src/go.mod src/go.sum ./
+RUN go mod download
+COPY src .
+RUN GOOS=${TARGETOS} GOARCH=${TARGETARCH} GOARM=${TARGETVARIANT#v} \
+    go build -tags timetzdata -trimpath -gcflags="all=-l" \
+    -ldflags="-s -w -X main.Version=${VERSION}" -o renovate-standalone ./cmd/standalone
+
+FROM --platform=$BUILDPLATFORM node:26.15.0-alpine AS js-downloader
+WORKDIR /workspace
+RUN apk add --no-cache curl
+RUN mkdir -p src/static/js && \
+    curl -s -L -o src/static/js/tailwind.min.js "https://cdn.tailwindcss.com" && \
+    curl -s -L -o src/static/js/babel.min.js "https://unpkg.com/@babel/standalone@8.0.1/babel.min.js"
+# React's production build: without the NODE_ENV define, esbuild bundles the
+# development one, several times slower and five times the size.
+RUN mkdir -p /bundle && \
+    npm install --prefix /bundle "react@19.3.1" "react-dom@19.3.1" "@floating-ui/dom@1.8.0" esbuild --save=false && \
+    echo "import React from 'react'; import { createRoot } from 'react-dom/client'; import { createPortal } from 'react-dom'; export { React, createRoot, createPortal };" \
+        > /bundle/react.entry.mjs && \
+    /bundle/node_modules/.bin/esbuild /bundle/react.entry.mjs \
+        --bundle --format=esm --log-level=silent \
+        --define:process.env.NODE_ENV='"production"' --minify \
+        --outfile=src/static/js/react-bundle.esm.js && \
+    echo "export { computePosition, autoUpdate, offset, flip, shift } from '@floating-ui/dom';" \
+        > /bundle/floating-ui.entry.mjs && \
+    /bundle/node_modules/.bin/esbuild /bundle/floating-ui.entry.mjs \
+        --bundle --format=esm --log-level=silent \
+        --define:process.env.NODE_ENV='"production"' --minify \
+        --outfile=src/static/js/floating-ui.esm.js
+
+FROM ghcr.io/renovatebot/renovate:${RENOVATE_VERSION}
+USER root
+COPY --from=builder /workspace/renovate-standalone /usr/local/bin/renovate-standalone
+COPY --from=builder /workspace/static /app/static
+COPY --from=js-downloader /workspace/src/static/js /app/static/js
+# Persist containerbase's tool cache under /data so tool installs (node, python,
+# package managers) survive container restarts instead of re-downloading.
+ENV CONTAINERBASE_CACHE_DIR=/data/containerbase
+RUN mkdir -p /data/containerbase && chown -R 12021:12021 /data /app || true
+USER 12021
+# ui/ui.go serves ./static relative to the working directory.
+WORKDIR /app
+EXPOSE 8081
+# Keep the image's inherited Renovate/containerbase ENTRYPOINT
+# (renovate-entrypoint.sh) so its environment setup still runs; it exec's the
+# CMD.
+CMD ["/usr/local/bin/renovate-standalone"]

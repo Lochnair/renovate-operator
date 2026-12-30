@@ -1,0 +1,34 @@
+# Standalone (non-Kubernetes) runtime recipes.
+# Kept separate from the main Justfile to minimise upstream merge conflicts.
+#   just --justfile Justfile.standalone <recipe>
+
+export CGO_ENABLED := "0"
+
+[private]
+default:
+    just --justfile Justfile.standalone --list --unsorted
+
+# Build the standalone binary natively
+build-standalone:
+    #!/usr/bin/env sh
+    VERSION=$(git describe --tags $(git rev-list --tags --max-count=1) 2>/dev/null || echo "dev")
+    cd src && go build -tags timetzdata -trimpath -gcflags="all=-l" \
+        -ldflags="-s -w -X main.Version=${VERSION}" -o ../dist/native/renovate-standalone ./cmd/standalone
+
+# Run the standalone binary's unit tests
+test-standalone:
+    cd src && go test -count=1 ./internal/standalone/... ./cmd/standalone/...
+
+# Build the standalone container image
+docker-build-standalone image="renovate-standalone:local" platforms="linux/amd64,linux/arm64":
+    #!/usr/bin/env sh
+    set -e
+    VERSION=$(git describe --tags $(git rev-list --tags --max-count=1) 2>/dev/null || echo "dev")
+    podman manifest rm {{image}} 2>/dev/null || true
+    set -x
+    podman build --platform {{platforms}} --manifest {{image}} \
+        --build-arg VERSION=${VERSION} -f ./Dockerfile.standalone .
+
+# Bring the standalone stack up locally
+compose-up:
+    docker compose -f compose.standalone.yaml up -d --build

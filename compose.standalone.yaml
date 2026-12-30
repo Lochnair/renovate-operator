@@ -1,0 +1,47 @@
+# Standalone Renovate Operator — single container, no Kubernetes, no Docker socket.
+#
+#   docker compose -f compose.standalone.yaml up -d
+#
+# Provide GITEA_TOKEN and WEBHOOK_SECRET via a .env file or the environment.
+# Optionally set GITHUB_COM_TOKEN for github.com release notes / version lookups.
+
+services:
+  renovate:
+    image: renovate-standalone:local
+    build:
+      context: .
+      dockerfile: Dockerfile.standalone
+    # tini as PID 1 reaps orphaned grandchildren (git, package managers) if a
+    # renovate run is hard-killed. The Go process still owns supervision.
+    init: true
+    restart: unless-stopped
+    # The process waits up to 30s on shutdown for in-flight Renovate runs to
+    # drain (20s SIGTERM grace per child + slack); give the container at least
+    # that before Docker SIGKILLs it.
+    stop_grace_period: 35s
+    environment:
+      SERVER_PORT: "8081"
+      WEBHOOK_SERVER_ENABLED: "true"
+      # Only used by the optional per-repo webhook sync (off by default).
+      WEBHOOK_BASE_URL: ${WEBHOOK_BASE_URL:-}
+      GITEA_TOKEN: ${GITEA_TOKEN:?set GITEA_TOKEN}
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET:?set WEBHOOK_SECRET}
+      # Passed through to every Renovate child process (see standalone.yaml env:
+      # for the per-job ${...} form). Optional; omit if not using github.com.
+      RENOVATE_GITHUB_COM_TOKEN: ${GITHUB_COM_TOKEN:-}
+      # Behind a trusted reverse proxy, leave the UI unauthenticated; otherwise
+      # wire OIDC_* / GITHUB_* instead.
+      AUTHORIZATION_ENABLED: "false"
+      JOB_TIMEOUT_SECONDS: "1800"
+      GLOBAL_PARALLELISM_LIMIT: "0"
+    volumes:
+      - ./standalone.yaml:/config/standalone.yaml:ro
+      - renovate-data:/data
+    ports:
+      - "127.0.0.1:8081:8081"
+    # Explicitly NOT set: privileged, pid: host, cap_add, /var/run/docker.sock.
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  renovate-data: {}
